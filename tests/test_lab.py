@@ -27,7 +27,7 @@ class ExerciseTests(unittest.TestCase):
         model = Ollama()
         sent = []
         reply = {"role": "assistant", "content": "", "tool_calls": [
-            action({"text": agent.TARGET})]}
+            action({"text": "Skydive Lab works!"})]}
 
         def endpoint(path, body):
             self.assertEqual(path, "/api/chat")
@@ -50,15 +50,15 @@ class ExerciseTests(unittest.TestCase):
         self.assertEqual(result["tool_name"], "type_text")
         actual = json.loads(result["content"])
         self.assertTrue(actual["verified"])
-        self.assertEqual(actual["observed"]["text"], agent.TARGET)
-        self.assertEqual(self.desktop.observe().text, agent.TARGET)
-        self.desktop.type_text.assert_called_once_with(agent.TARGET)
+        self.assertEqual(actual["observed"]["text"], "Skydive Lab works!")
+        self.assertEqual(self.desktop.observe().text, "Skydive Lab works!")
+        self.desktop.type_text.assert_called_once_with("Skydive Lab works!")
 
     def test_bad_calls_never_type(self):
-        good = action({"text": agent.TARGET})
-        for calls in [[good, good], [action({"text": agent.TARGET}, "send")],
+        good = action({"text": "Skydive Lab works!"})
+        for calls in [[good, good], [action({"text": "Skydive Lab works!"}, "send")],
                       [action({})], [action({"text": 3})], [action({"text": "Wrong"})],
-                      [action({"text": agent.TARGET, "window": "other"})],
+                      [action({"text": "Skydive Lab works!", "window": "other"})],
                       [action({"text": "a\nb"})], [action("not an object")], [None], {}]:
             model = Mock()
             model.chat.return_value = {"tool_calls": calls}
@@ -95,7 +95,7 @@ class ExerciseTests(unittest.TestCase):
 
     def test_repeat_request_cannot_trigger_second_write(self):
         model = Mock()
-        model.chat.return_value = CannedModel().chat([], TOOLS)
+        model.chat.return_value = {"tool_calls": [action({"text": "Skydive Lab works!"})]}
         self.assertTrue(self.run_agent(model))
         self.assertEqual(model.chat.call_count, 2)
         self.desktop.type_text.assert_called_once()
@@ -106,7 +106,7 @@ class ExerciseTests(unittest.TestCase):
             self.assertIn("Paused", self.log[-1])
             self.desktop.type_text.assert_not_called()
         else:
-            self.desktop.type_text.assert_called_once_with(agent.TARGET)
+            self.desktop.type_text.assert_called_once_with("Skydive Lab works!")
 
 
 if __name__ == "__main__":

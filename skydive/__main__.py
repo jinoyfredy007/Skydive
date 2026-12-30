@@ -5,6 +5,7 @@ from . import adapters, agent, reference
 from .desktop import Stop
 from .ollama import Ollama, MODEL
 from .practice import CannedModel, SimulatedDesktop
+from .prompts import EXAMPLE, check_prompt
 
 
 def check():
@@ -23,16 +24,29 @@ def check():
     return 0 if installed else 1
 
 
+def read_prompt():
+    print("Give the editor a writing task, or press Enter for this example:")
+    print(EXAMPLE)
+    try:
+        return input("Your prompt > ").strip() or EXAMPLE
+    except EOFError:
+        raise Stop("No prompt received. Use --prompt for a scripted run.") from None
+
+
 def main():
     parser = argparse.ArgumentParser(description="Skydive Lab")
     parser.add_argument("--check", action="store_true", help="Test setup without opening a document")
     parser.add_argument("--reference", action="store_true", help="Use the instructor solution")
     parser.add_argument("--practice", action="store_true", help="Use simulated desktop and model")
+    parser.add_argument("--prompt", help="One writing task. Omit to enter it in the terminal.")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         raise Stop("Use Python 3.11 or newer.")
     if args.check:
         return check()
+    if args.practice and args.prompt is None:
+        print('Practice can copy a quoted line. Try Write "Team Orbit"')
+    prompt = check_prompt(args.prompt if args.prompt is not None else read_prompt())
     if args.practice:
         print("PRACTICE | simulated desktop and canned model response")
         desktop, model = SimulatedDesktop(), CannedModel()
@@ -46,7 +60,7 @@ def main():
     else:
         from .student import type_text
         exercise = type_text
-    ok = agent.run(desktop, model, exercise, log=lambda line: print(line, flush=True))
+    ok = agent.run(desktop, model, exercise, prompt=prompt, log=lambda line: print(line, flush=True))
     return 0 if ok else 1
 
 
@@ -55,6 +69,8 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit("Stopped by user.")
+    except Stop as exc:
+        sys.exit(f"Stopped. {exc}")
     except Exception as exc:
         sys.exit(f"Stopped. {exc}\nCheck the document before retrying. "
                  "For the fallback, run python -m skydive --practice --reference")

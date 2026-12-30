@@ -2,6 +2,8 @@
 
 ## Before the room fills
 
+For the shared exercise and smoke tests, press **Enter** at `Your prompt >` to keep the example. The setup check runs without a prompt.
+
 - [ ] Follow the README on each teaching laptop. Run `python -m skydive --check`. Check Ollama, qwen3:4b and the desktop adapter separately.
 - [ ] Place the terminal and editor side by side, enlarge both fonts and dismiss any first-run dialogs. Use only scratch documents. Keep the new editor focused after launch.
 - [ ] Run `python -m skydive --reference`. Expect a real tool call, one line in the editor, a matching After value, then a model reply. The students’ file stays untouched.
@@ -20,6 +22,16 @@
 2. Run `python -m skydive` with the unmodified starter. Check the fresh TextEdit file stays empty and the terminal shows AXTextArea and Paused.
 3. Run `python -m skydive --reference`. Compare the active scratch document with the tool argument and After value. Check punctuation and that the text appears just once.
 4. Repeat once and switch away during inference. Verify the agent stops. If access fails, quit and reopen the approved host and repeat the setup check.
+
+## After the first verified edit
+
+Invite pairs to run `python -m skydive` again and type a challenge. For an instructor demo with the starter unchanged, use this command.
+
+```sh
+python -m skydive --reference --prompt "Write a six-word horror story about a printer."
+```
+
+Ask students to count the words and judge the story. The program can verify the editor contents, even if the story has seven words. Ask what a word-count check could catch and what still needs a human reader. If the model gives a plain reply, try a direct request like `Write "The printer knows my name."`. That form also works in practice mode.
 
 ## Teach the difference
 

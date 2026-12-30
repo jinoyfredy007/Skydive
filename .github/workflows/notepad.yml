@@ -39,7 +39,7 @@ jobs:
             & $exe pull qwen3:4b *> "$dir/pull.log"
             if ($LASTEXITCODE) { Get-Content "$dir/pull.log" -Tail 3; throw 'Pull failed' }
             python -m skydive --check
-            python -m skydive --reference
+            python -m skydive --reference --prompt "Write 'Meet at the library at noon.'"
             if ($LASTEXITCODE) { throw 'Live rehearsal failed' }
           } finally {
             Stop-Process -Id $server.Id -ErrorAction SilentlyContinue

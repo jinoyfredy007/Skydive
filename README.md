@@ -51,7 +51,7 @@ Look for **reachable**, **installed** and a ready desktop adapter. The check doe
 
 ## The exercise
 
-Run the built-in request exactly as printed above.
+Run the starter. At `Your prompt >`, press **Enter** to use the example at the top of this page.
 
 ```sh
 python -m skydive
@@ -59,11 +59,32 @@ python -m skydive
 
 Keep the new scratch document in front while Qwen responds. Wait for the terminal to print the tool call and **Paused**. The first document should still be blank. The starter stops here intentionally.
 
-In [skydive/student.py](skydive/student.py), replace `return None` with two lines. Have the supplied desktop object enter the model’s text, then return the new observation. The hint is inside the function. Save and run the **same command** again. Each run opens a new scratch document.
+In [skydive/student.py](skydive/student.py), replace `return None` with two lines. Have the supplied desktop object enter the model’s text, then return the new observation. The hint is inside the function. Save, run the **same command** again and press **Enter**. Each run opens a new scratch document.
 
-**Pass check.** Compare the terminal’s `type_text` argument, the new document and the `After` observation. All three must show exactly `Skydive Lab works!` once, without quotes. The terminal prints `Verified` only after reading the document. A model saying “done” is insufficient.
+**Pass check.** Compare the terminal’s `type_text` argument, the new document and the `After` observation. All three must show exactly `Skydive Lab works!` once, without quotes. The terminal prints `Verified edit` only after reading the document. A model saying “done” is insufficient.
 
 The action changes the open document. You do not need to save it. The scratch file lives in your OS temporary folder. Close only the lab documents when finished. The program never requests a password, deletes a file, or submits a message.
+
+## Give Qwen your own task
+
+Run `python -m skydive` again. This time, **type your own prompt** and press Enter. Swap roles with a partner. One of you invents a challenge and the other decides how to judge the answer.
+
+| Try typing this at the prompt | What to check |
+| --- | --- |
+| `Write "Meet at the library at noon."` | Did the punctuation survive? |
+| `Write a six-word horror story about a printer.` | Count the words. Did the ending surprise you? |
+| `Translate "Good morning" into Spanish.` | Did the tool get the translation or the instruction? |
+| `Open the notes.` | What information is missing? Did Qwen ask or guess? |
+
+Each run opens a fresh scratch document and allows one `type_text` call. Prompts can be up to 500 characters. Ask for one printable line of up to 120 characters. The agent cannot browse, send messages or edit existing files. Keep the scratch editor in front until the run finishes.
+
+For an exact copy, use `Write "your line"`. Python checks that form against the proposed text before writing. For open-ended prompts Qwen chooses the wording. **Verified edit** means the editor matches the tool call. You still judge whether Qwen answered your request. Compare the prompt, call and document even if the model claims success.
+
+You can also supply the prompt in the command itself.
+
+```sh
+python -m skydive --prompt "Write a six-word horror story about a printer."
+```
 
 ## If your machine is blocked
 
@@ -71,7 +92,7 @@ The action changes the open document. You do not need to save it. The scratch fi
 python -m skydive --practice
 ```
 
-**Practice mode simulates both the desktop and the model.** It uses the same student function, argument checks and verification. Nothing opens or changes on your desktop. Python alone is enough. Compare the printed Before and After values. If unfinished, the exercise still pauses.
+**Practice mode simulates both the desktop and the model.** It uses the same student function, argument checks and verification. Nothing opens or changes on your desktop. Python alone is enough. Compare the printed Before and After values. If unfinished, the exercise still pauses. Press Enter for the shared example or enter a direct copy request like `Write "Team Orbit"`. Creative prompts require live Ollama.
 
 If the editor loses focus, the call is malformed or the document is no longer empty, inspect the document and start a fresh run. If the model asks a question, returns no tool call or times out, no further write is attempted. A failed final summary can occur after an edit, so check the document first.
 
@@ -89,9 +110,9 @@ See the [facilitator checklist](FACILITATOR.md) for platform smoke tests and the
 ## How the pieces fit
 
 - [agent.py](skydive/agent.py) opens the logical editor and sends the request and observation to [Ollama](skydive/ollama.py). The opening is deterministic. Qwen chooses whether to request the write.
-- [tools.py](skydive/tools.py) defines the native tool schema and rejects extra calls, unknown tools and incorrect arguments. This first exercise accepts only the requested line.
+- [tools.py](skydive/tools.py) defines the native tool schema and rejects extra calls, unknown tools and incorrect arguments. [prompts.py](skydive/prompts.py) recognizes direct copy requests and limits input and output length.
 - [desktop.py](skydive/desktop.py) and the [adapters](skydive/adapters/) map `editor` to a platform app. Windows uses UI Automation and a directed edit-control message. macOS uses Accessibility. Neither sends global keystrokes.
-- The agent appends the assistant’s call and a tool message carrying the observed result, then makes one final model request with no tools. The one-write limit prevents duplicate text. The program sends only the practice context to local Ollama.
+- The agent appends the assistant’s call and a tool message carrying the observed result, then makes one final model request with no tools. The one-write limit prevents duplicate text. Live runs send the prompt and scratch editor observations to local Ollama. Practice runs stay in memory.
 - To support a different app, implement the same open, observe and type operations and test the target identity and readback. Other apps are outside this lab.
 
 [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling) · [Chat API](https://docs.ollama.com/api/chat) · [Qwen3 4B](https://ollama.com/library/qwen3:4b) · [Windows UI Automation](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/using-ui-automation-for-automated-testing) · [Apple Accessibility](https://developer.apple.com/documentation/applicationservices/axuielement)
