@@ -1,10 +1,9 @@
 """Scripted classroom fallback. No desktop access or network."""
 from dataclasses import replace
 import json
-import re
 from .calculator import check_answer, requested_expression
 from .desktop import Stop, Window
-from .prompts import literal
+from .prompts import literal, mentions_editor
 
 
 class SimulatedCalculator:
@@ -60,7 +59,7 @@ class CannedModel:
             if len(results) == 1:
                 return call("calculate", expression=keys)
             text = results[1]["result"]
-            if not re.search(r"\b(editor|notepad|textedit|write|type|paste|copy|put)\b", prompt, re.I):
+            if not mentions_editor(prompt):
                 return {"role": "assistant", "content": text}
         if text is None:
             return {"role": "assistant", "content":

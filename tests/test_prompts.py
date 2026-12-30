@@ -38,11 +38,11 @@ class PromptTests(unittest.TestCase):
         self.desktop.type_text.assert_not_called()
 
     def test_creative_task_keeps_limits(self):
-        for call in [action({"text": "abc"}, "send"), action({"text": "x" * 121}),
+        for invalid in [action({"text": "abc"}, "send"), action({"text": "x" * 121}),
                      action({"text": "a\nb"}), action({"text": " "})]:
             model = Mock()
-            model.chat.side_effect = [{"tool_calls": [action({"app": "editor"}, "open_app")]}, {"tool_calls": [call]}]
-            with self.subTest(call=call), self.assertRaises(Stop):
+            model.chat.side_effect = [call("open_app", app="editor"), {"tool_calls": [invalid]}]
+            with self.subTest(call=invalid), self.assertRaises(Stop):
                 self.run_task("Write a story.", model)
         self.desktop.type_text.assert_not_called()
 

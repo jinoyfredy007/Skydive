@@ -4,7 +4,7 @@ import re
 import time
 from .calculator import check_answer, requested_expression
 from .desktop import Stop, Window
-from .prompts import EXAMPLE, check_prompt, literal
+from .prompts import EXAMPLE, check_prompt, literal, mentions_editor
 from .tools import OPEN, CALCULATE, TYPE, validate
 
 LIMIT = 5
@@ -45,8 +45,9 @@ def run(desktop, model, exercise, log=print, *, prompt=EXAMPLE):
     prompt = check_prompt(prompt)
     expected = literal(prompt)
     requested = None if expected is not None else requested_expression(prompt)
-    wants_editor = bool(re.search(r"\b(editor|notepad|textedit|write|type|paste|copy|put)\b",
-                                  prompt, re.I))
+    wants_editor = mentions_editor(prompt)
+    needs_display = requested is not None or (
+        expected is None and re.search(r"\b(in|using|with) (the )?calculator\b", prompt, re.I))
     log(f"Request   {prompt}")
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt +
                 "\nNo lab app is open. Which app do you need first? Call open_app now."}]
@@ -72,6 +73,8 @@ def run(desktop, model, exercise, log=print, *, prompt=EXAMPLE):
                 raise Stop("Already opened this app. Stopping to avoid a loop.")
             opened.add(value)
             if value == "editor":
+                if answer is not None and not wants_editor:
+                    raise Stop("A result is ready. Ask for the editor explicitly to copy it.")
                 desktop.open_app(value)
                 current = desktop
                 before = current.observe()
@@ -107,7 +110,7 @@ def run(desktop, model, exercise, log=print, *, prompt=EXAMPLE):
                    observed=json.loads(before.describe()), verified=True)
             available = [OPEN]
         elif name == "type_text":
-            if requested is not None and answer is None:
+            if needs_display and answer is None:
                 raise Stop("Missing Calculator observation. Nothing typed.")
             outcome = edit(desktop, exercise, value, before, log)
             if outcome is None:

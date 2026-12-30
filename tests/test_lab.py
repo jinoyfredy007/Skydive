@@ -6,9 +6,8 @@ from unittest.mock import Mock, patch
 from skydive import agent, reference, student
 from skydive.desktop import Stop
 from skydive.ollama import Ollama, MODEL
-from skydive.practice import CannedModel, SimulatedDesktop
+from skydive.practice import CannedModel, SimulatedDesktop, call
 from skydive.tools import OPEN, TYPE
-from skydive.practice import call
 
 
 def action(args, name="type_text"):

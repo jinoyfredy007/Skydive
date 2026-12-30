@@ -36,3 +36,8 @@ def check_prompt(prompt):
     if len(prompt) > 500:
         raise Stop("Keep the prompt within 500 characters.")
     return prompt.strip()
+
+
+def mentions_editor(prompt):
+    return bool(re.search(r"\b(editor|notepad|textedit|write|type|paste|copy|put)\b",
+                          prompt, re.I))
