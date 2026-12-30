@@ -1,0 +1,39 @@
+name: Windows Calculator rehearsal
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calculator:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          cmd /c ver
+          python -m pip install -r requirements.txt
+      - name: Check the native Calculator display
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          Get-AppxPackage *Calculator* | Select-Object Name,Version
+          Get-Command calc.exe
+          @'
+          from skydive.adapters.windows_calc import Calculator, Desktop, belongs_to_calculator
+          calc = Calculator()
+          try:
+              calc.launch()
+              print(calc.observe())
+              assert calc.calculate("128*6").text == "768"
+              assert calc.calculate("74-82").text == "-8"
+              assert calc.calculate("9999+1").text == "10000"
+          except Exception:
+              for window in Desktop(backend="uia").windows():
+                  if belongs_to_calculator(window):
+                      for el in window.descendants():
+                          print(el.element_info.control_type, el.element_info.automation_id, el.window_text()[:40])
+              raise
+          '@ | python -
