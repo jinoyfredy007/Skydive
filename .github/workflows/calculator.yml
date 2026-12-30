@@ -31,8 +31,11 @@ jobs:
               assert calc.calculate("74-82").text == "-8"
               assert calc.calculate("9999+1").text == "10000"
           except Exception:
+              import psutil
               for window in Desktop(backend="uia").windows():
-                  if belongs_to_calculator(window):
+                  process = psutil.Process(window.element_info.process_id).name()
+                  print("process:", process, window.class_name())
+                  if "calc" in process.lower() or process.lower() == "applicationframehost.exe":
                       for el in window.descendants():
                           print(el.element_info.control_type, el.element_info.automation_id, el.window_text()[:40])
               raise

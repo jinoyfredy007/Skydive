@@ -13,7 +13,7 @@ from ..desktop import Stop, Window
 IDS = {str(i): f"num{i}Button" for i in range(10)}
 IDS.update({"C": "clearButton", "+": "plusButton", "-": "minusButton",
             "*": "multiplyButton", "/": "divideButton", "=": "equalButton"})
-PROCESSES = {"calculatorapp.exe", "calculator.exe", "calc.exe"}
+PROCESSES = {"calculatorapp.exe", "calculator.exe", "calc.exe", "win32calc.exe"}
 
 
 def belongs_to_calculator(control):
