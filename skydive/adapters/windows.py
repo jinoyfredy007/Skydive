@@ -21,6 +21,10 @@ def contents(field):
 
 
 class Notepad(ScratchEditor):
+    def calculator(self):
+        from .windows_calc import Calculator
+        return Calculator()
+
     def check(self):
         self.exe = shutil.which("notepad.exe")
         if not self.exe or not win32gui.GetForegroundWindow():

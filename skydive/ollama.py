@@ -29,7 +29,7 @@ class Ollama:
 
     def chat(self, messages, tools=None):
         payload = {"model": MODEL, "stream": False, "messages": messages,
-                   "think": True, "options": {"temperature": 0.4, "seed": 42, "num_predict": 3072}}
+                   "think": True, "options": {"temperature": 0.2, "seed": 42, "num_ctx": 8192, "num_predict": 2048}}
         if tools:
             payload["tools"] = tools
         msg = self._request("/api/chat", payload).get("message")

@@ -18,6 +18,10 @@ def read(element, key):
 
 
 class TextEdit(ScratchEditor):
+    def calculator(self):
+        from .mac_calc import Calculator
+        return Calculator()
+
     def check(self):
         self.workspace = NSWorkspace.sharedWorkspace()
         if not self.workspace.URLForApplicationWithBundleIdentifier_(BUNDLE):

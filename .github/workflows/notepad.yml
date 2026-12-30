@@ -6,12 +6,12 @@ permissions:
 jobs:
   rehearse:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       PYTHONUTF8: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Check OS and dependencies
@@ -41,6 +41,8 @@ jobs:
             python -m skydive --check
             python -m skydive --reference --prompt "Write 'Meet at the library at noon.'"
             if ($LASTEXITCODE) { throw 'Live rehearsal failed' }
+            python -m skydive --reference --prompt "Calculate 128 × 6 in Calculator and put the result in the editor."
+            if ($LASTEXITCODE) { throw 'Calculator to Notepad rehearsal failed' }
           } finally {
             Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
           }

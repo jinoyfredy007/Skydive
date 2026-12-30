@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from skydive import __main__, agent, reference
 from skydive.desktop import Stop
-from skydive.practice import CannedModel, SimulatedDesktop
+from skydive.practice import CannedModel, SimulatedDesktop, call
 from tests.test_lab import action
 
 
@@ -21,7 +21,7 @@ class PromptTests(unittest.TestCase):
     def test_creative_task_and_verified_output(self):
         prompt = 'Translate "good morning" to Spanish.'
         model = Mock()
-        model.chat.side_effect = [
+        model.chat.side_effect = [call("open_app", app="editor"),
             {"tool_calls": [action({"text": "Buenos días"})]}, {"content": "Done."}
         ]
         self.assertTrue(self.run_task(prompt, model))
@@ -32,7 +32,7 @@ class PromptTests(unittest.TestCase):
 
     def test_custom_literal_must_match(self):
         model = Mock()
-        model.chat.return_value = {"tool_calls": [action({"text": "Skydive Lab works!"})]}
+        model.chat.side_effect = [call("open_app", app="editor"), call("type_text", text="Skydive Lab works!")]
         with self.assertRaisesRegex(Stop, "differs"):
             self.run_task('Write “My own line!”', model)
         self.desktop.type_text.assert_not_called()
@@ -41,7 +41,7 @@ class PromptTests(unittest.TestCase):
         for call in [action({"text": "abc"}, "send"), action({"text": "x" * 121}),
                      action({"text": "a\nb"}), action({"text": " "})]:
             model = Mock()
-            model.chat.return_value = {"tool_calls": [call]}
+            model.chat.side_effect = [{"tool_calls": [action({"app": "editor"}, "open_app")]}, {"tool_calls": [call]}]
             with self.subTest(call=call), self.assertRaises(Stop):
                 self.run_task("Write a story.", model)
         self.desktop.type_text.assert_not_called()

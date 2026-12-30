@@ -7,7 +7,8 @@ from skydive import agent, reference, student
 from skydive.desktop import Stop
 from skydive.ollama import Ollama, MODEL
 from skydive.practice import CannedModel, SimulatedDesktop
-from skydive.tools import TOOLS
+from skydive.tools import OPEN, TYPE
+from skydive.practice import call
 
 
 def action(args, name="type_text"):
@@ -32,17 +33,20 @@ class ExerciseTests(unittest.TestCase):
         def endpoint(path, body):
             self.assertEqual(path, "/api/chat")
             sent.append(json.loads(json.dumps(body)))
-            return {"message": reply if len(sent) == 1 else
+            if len(sent) == 1:
+                return {"message": call("open_app", app="editor")}
+            return {"message": reply if len(sent) == 2 else
                     {"role": "assistant", "content": "Verified."}}
 
         with patch.object(model, "_request", side_effect=endpoint):
             self.assertTrue(self.run_agent(model))
-        first, second = sent
+        first, editing, second = sent
         self.assertEqual(first["model"], MODEL)
-        self.assertEqual(first["tools"], TOOLS)
+        self.assertIn(OPEN, first["tools"])
+        self.assertIn(TYPE, editing["tools"])
         self.assertIn("Open the editor and write ‘Skydive Lab works!’",
                       first["messages"][1]["content"])
-        self.assertIn('"text": ""', first["messages"][1]["content"])
+        self.assertIn('"text": ""', editing["messages"][-1]["content"])
         self.assertNotIn("tools", second)
         self.assertEqual(second["messages"][-2], reply)
         result = second["messages"][-1]
@@ -61,7 +65,7 @@ class ExerciseTests(unittest.TestCase):
                       [action({"text": "Skydive Lab works!", "window": "other"})],
                       [action({"text": "a\nb"})], [action("not an object")], [None], {}]:
             model = Mock()
-            model.chat.return_value = {"tool_calls": calls}
+            model.chat.side_effect = [call("open_app", app="editor"), {"tool_calls": calls}]
             with self.subTest(calls=calls), self.assertRaises(Stop):
                 self.run_agent(model)
             self.desktop.type_text.assert_not_called()
@@ -70,7 +74,8 @@ class ExerciseTests(unittest.TestCase):
     def test_focus_document_or_contents_changed(self):
         for change in [{"active": False}, {"document": "elsewhere"}, {"text": "mine"}]:
             def moved(messages, tools):
-                self.desktop.state = replace(self.desktop.state, **change)
+                if len(messages) > 2:
+                    self.desktop.state = replace(self.desktop.state, **change)
                 return CannedModel().chat(messages, tools)
             model = Mock()
             model.chat.side_effect = moved
@@ -95,9 +100,11 @@ class ExerciseTests(unittest.TestCase):
 
     def test_repeat_request_cannot_trigger_second_write(self):
         model = Mock()
-        model.chat.return_value = {"tool_calls": [action({"text": "Skydive Lab works!"})]}
+        model.chat.side_effect = [call("open_app", app="editor"),
+                                  call("type_text", text="Skydive Lab works!"),
+                                  call("type_text", text="Again")]
         self.assertTrue(self.run_agent(model))
-        self.assertEqual(model.chat.call_count, 2)
+        self.assertEqual(model.chat.call_count, 3)
         self.desktop.type_text.assert_called_once()
 
     def test_student_or_unfinished_starter(self):

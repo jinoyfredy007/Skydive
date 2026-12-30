@@ -25,7 +25,7 @@ def check():
 
 
 def read_prompt():
-    print("Give the editor a writing task, or press Enter for this example:")
+    print("Give Calculator or the editor a task, or press Enter for this example:")
     print(EXAMPLE)
     try:
         return input("Your prompt > ").strip() or EXAMPLE
@@ -51,7 +51,7 @@ def main():
         print("PRACTICE | simulated desktop and canned model response")
         desktop, model = SimulatedDesktop(), CannedModel()
     else:
-        print("LIVE | Keep the new scratch document active until the result appears.")
+        print("LIVE | Let the lab apps keep focus until the result appears.")
         desktop, model = adapters.native(), Ollama()
         if not model.installed():
             raise Stop("Run ollama pull qwen3:4b first.")
