@@ -1,0 +1,46 @@
+name: Windows rehearsal
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check OS and dependencies
+        run: |
+          cmd /c ver
+          python -m pip install -r requirements.txt
+          python -m unittest -v
+      - name: Exercise real Notepad with a canned call first
+        run: |
+          python -c "from skydive import adapters, agent, reference, practice; assert agent.run(adapters.native(), practice.CannedModel(), reference.type_text)"
+      - name: Rehearse with the live local model
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = Join-Path $env:RUNNER_TEMP 'ollama'
+          $archive = "$dir.zip"
+          $asset = (Invoke-RestMethod https://api.github.com/repos/ollama/ollama/releases/latest).assets | Where-Object name -eq 'ollama-windows-amd64.zip'
+          if (!$asset.digest) { throw 'Missing Ollama release checksum' }
+          curl.exe -fLsS --retry 2 -o $archive $asset.browser_download_url
+          if ("sha256:$((Get-FileHash $archive).Hash)" -ne $asset.digest) { throw 'Incorrect checksum' }
+          7z x $archive "-o$dir" -y | Out-Null
+          $exe = Join-Path $dir 'ollama.exe'
+          $server = Start-Process $exe -ArgumentList 'serve' -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            & $exe pull qwen3:4b *> "$dir/pull.log"
+            if ($LASTEXITCODE) { Get-Content "$dir/pull.log" -Tail 3; throw 'Pull failed' }
+            python -m skydive --check
+            python -m skydive --reference
+            if ($LASTEXITCODE) { throw 'Live rehearsal failed' }
+          } finally {
+            Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+          }
