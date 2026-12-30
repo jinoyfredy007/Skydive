@@ -24,11 +24,11 @@ def check():
     return 0 if installed else 1
 
 
-def read_prompt():
-    print("Give Calculator or the editor a task, or press Enter for this example:")
-    print(EXAMPLE)
+def read_prompt(example=EXAMPLE):
+    print("Type your request, or press Enter to try this example.")
+    print(example)
     try:
-        return input("Your prompt > ").strip() or EXAMPLE
+        return input("Your prompt > ").strip() or example
     except EOFError:
         raise Stop("No prompt received. Use --prompt for a scripted run.") from None
 
@@ -37,13 +37,20 @@ def main():
     parser = argparse.ArgumentParser(description="Skydive Lab")
     parser.add_argument("--check", action="store_true", help="Test setup without opening a document")
     parser.add_argument("--reference", action="store_true", help="Use the instructor solution")
-    parser.add_argument("--practice", action="store_true", help="Use simulated desktop and model")
-    parser.add_argument("--prompt", help="One writing task. Omit to enter it in the terminal.")
+    parser.add_argument("--practice", action="store_true", help="Use a scripted response. With --draw the artwork still opens.")
+    parser.add_argument("--draw", action="store_true", help="Draw a rosette in a local browser tab")
+    parser.add_argument("--prompt", help="One task. Omit to enter it in the terminal.")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         raise Stop("Use Python 3.11 or newer.")
     if args.check:
         return check()
+    if args.draw:
+        from . import drawing
+        prompt = args.prompt
+        if prompt is None and not args.practice:
+            prompt = read_prompt(drawing.EXAMPLE)
+        return drawing.run(prompt, practice=args.practice)
     if args.practice and args.prompt is None:
         print('Practice can copy a quoted line. Try Write "Team Orbit"')
     prompt = check_prompt(args.prompt if args.prompt is not None else read_prompt())
