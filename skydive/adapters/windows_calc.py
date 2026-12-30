@@ -13,6 +13,8 @@ from ..desktop import Stop, Window
 IDS = {str(i): f"num{i}Button" for i in range(10)}
 IDS.update({"C": "clearButton", "+": "plusButton", "-": "minusButton",
             "*": "multiplyButton", "/": "divideButton", "=": "equalButton"})
+LEGACY = {str(i): str(130 + i) for i in range(10)}
+LEGACY.update({"C": "81", "+": "93", "-": "94", "*": "92", "/": "91", "=": "121"})
 PROCESSES = {"calculatorapp.exe", "calculator.exe", "calc.exe", "win32calc.exe"}
 
 
@@ -38,10 +40,12 @@ class Calculator(Keypad):
                 continue
             fields = {el.element_info.automation_id: el for el in window.descendants()
                       if el.is_visible() and el.element_info.automation_id}
-            if "CalculatorResults" in fields and set(IDS.values()) <= fields.keys():
+            legacy = window.class_name() == "CalcFrame"
+            ids, display = (LEGACY, "158") if legacy else (IDS, "CalculatorResults")
+            if display in fields and set(ids.values()) <= fields.keys():
                 self.hwnd = hwnd
-                self.buttons = {key: fields[ident] for key, ident in IDS.items()}
-                self.display = fields["CalculatorResults"]
+                self.buttons = {key: fields[ident] for key, ident in ids.items()}
+                self.display = fields[display]
                 if not all(belongs_to_calculator(el) for el in [self.display, *self.buttons.values()]):
                     raise Stop("Unexpected Calculator control owner.")
                 return
@@ -55,7 +59,7 @@ class Calculator(Keypad):
         self.active()
         label = self.display.element_info.element.CurrentName
         number = re.sub(r"^[^0-9+−-]*", "", label)
-        return Window("Calculator", str(self.hwnd), "CalculatorResults", display_number(number))
+        return Window("Calculator", str(self.hwnd), self.display.element_info.automation_id, display_number(number))
 
     def press(self, key):
         self.active()
